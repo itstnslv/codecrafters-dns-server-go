@@ -1,9 +1,21 @@
 package main
 
 import (
+	"bytes"
+	"encoding/binary"
 	"fmt"
+	"log"
 	"net"
 )
+
+type DnsHeader struct {
+	ID      uint16 // Packet Identifier
+	Flags   uint16 // QR | OPCODE | AA | TC | RD | RA | Z | RCODE
+	QDCount uint16 // Question Count
+	ANCount uint16 // Answer Record Count
+	NSCount uint16 // Authority Record Count
+	ARCount uint16 // Additional Record Count
+}
 
 func main() {
 	fmt.Println("Starting DNS server...")
@@ -33,10 +45,19 @@ func main() {
 		receivedData := string(buf[:size])
 		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
-		// Create an empty response
-		response := []byte{}
+		var buf bytes.Buffer
 
-		_, err = udpConn.WriteToUDP(response, source)
+		defaultHeader := DnsHeader{
+			ID:    1234,
+			Flags: 0x8000,
+		}
+
+        err = binary.Write(&buf, binary.BigEndian, defaultHeader)
+        if err != nil {
+            log.Fatal(err)
+        }
+
+		_, err = udpConn.WriteToUDP(buf.Bytes(), source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
 		}
