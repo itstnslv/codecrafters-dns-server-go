@@ -8,9 +8,9 @@ import (
 	"net"
 )
 
-type DnsHeader struct {
+type DNSHeader struct {
 	ID      uint16 // Packet Identifier
-	Flags   uint16 // QR | OPCODE | AA | TC | RD | RA | Z | RCODE
+	Flags   uint16 // QR (1 bit) | OPCODE (4 bits) | AA (1 bit) | TC (1 bit) | RD (1 bit) | RA (1 bit) | Z (3 bits) | RCODE (4 bits)
 	QDCount uint16 // Question Count
 	ANCount uint16 // Answer Record Count
 	NSCount uint16 // Authority Record Count
@@ -45,19 +45,18 @@ func main() {
 		receivedData := string(buf[:size])
 		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
-		var buf bytes.Buffer
-
-		defaultHeader := DnsHeader{
+		defaultHeader := DNSHeader{
 			ID:    1234,
-			Flags: 0x8000,
+			Flags: 1 << 15,
 		}
 
-        err = binary.Write(&buf, binary.BigEndian, defaultHeader)
+        resp := bytes.NewBuffer([]byte{})
+        err = binary.Write(resp, binary.BigEndian, defaultHeader)
         if err != nil {
             log.Fatal(err)
         }
 
-		_, err = udpConn.WriteToUDP(buf.Bytes(), source)
+		_, err = udpConn.WriteToUDP(resp.Bytes(), source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
 		}
